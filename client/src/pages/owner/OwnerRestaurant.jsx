@@ -10,6 +10,7 @@ import {
   CardHeader,
   ErrorState,
   Field,
+  FileInput,
   FormError,
   InfoTooltip,
   Input,
@@ -282,7 +283,13 @@ export default function OwnerRestaurant() {
                 className={styles.logo}
               />
               <Field label="Logo" optional>
-                <Input type="file" accept={IMAGE_TYPES} onChange={onFile('logo')} aria-label="Logo image" />
+                <FileInput
+                  accept={IMAGE_TYPES}
+                  onChange={onFile('logo')}
+                  buttonLabel="Choose logo"
+                  hasCurrent={Boolean(restaurant?.logoUrl)}
+                  hint="Square works best · up to 2 MB"
+                />
               </Field>
             </div>
             <div className={styles.upload}>
@@ -294,7 +301,13 @@ export default function OwnerRestaurant() {
                 className={styles.cover}
               />
               <Field label="Cover" optional>
-                <Input type="file" accept={IMAGE_TYPES} onChange={onFile('cover')} aria-label="Cover image" />
+                <FileInput
+                  accept={IMAGE_TYPES}
+                  onChange={onFile('cover')}
+                  buttonLabel="Choose cover"
+                  hasCurrent={Boolean(restaurant?.coverUrl)}
+                  hint="Wide (16:9) works best · up to 2 MB"
+                />
               </Field>
             </div>
           </div>

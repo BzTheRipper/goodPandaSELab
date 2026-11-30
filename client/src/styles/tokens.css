@@ -134,6 +134,9 @@
   /* ---- Z-index ---- */
   --z-base: 1;
   --z-sticky: 100;
+  /* The site header sits above page-level sticky bars (e.g. menu category tabs), so its
+     drop-down menus (profile, notifications) are never covered by them. */
+  --z-header: 150;
   --z-dropdown: 200;
   --z-drawer: 300;
   --z-modal: 400;

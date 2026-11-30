@@ -146,23 +146,31 @@ a.metaItem:hover { text-decoration: underline; }
   font-size: var(--text-sm);
   line-height: var(--leading-snug);
 }
+/* Price and its Add button (or quantity stepper) sit together on the left,
+   instead of the button being pushed against the food photo. */
 .foodFoot {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  gap: var(--space-3);
   margin-top: auto;
   padding-top: var(--space-2);
 }
 .price { font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; }
 .foodImg { border-radius: var(--radius-md); align-self: start; }
 
-.unavailable { background: var(--color-surface-muted); box-shadow: none; }
+/* Greyed-out dishes: one item that's unavailable, or the whole menu while the restaurant is closed. */
+.unavailable,
+.closedMenu .food { background: var(--color-surface-muted); box-shadow: none; }
 .unavailable .foodName,
 .unavailable .foodDesc,
-.unavailable .price { color: var(--color-text-subtle); }
-.unavailable .foodImg { filter: grayscale(1); opacity: 0.6; }
+.unavailable .price,
+.closedMenu .foodName,
+.closedMenu .foodDesc,
+.closedMenu .price { color: var(--color-text-subtle); }
+.unavailable .foodImg,
+.closedMenu .foodImg { filter: grayscale(1); opacity: 0.6; }
 
 /* ---------- View cart bar ---------- */
 .cartBar {
