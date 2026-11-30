@@ -65,7 +65,7 @@ export default function ConfirmationBanner({ order, onChange, onChat, chatUnread
   const unavailable = order.items.filter((i) => i.unavailable && !i.removed);
   const remaining = order.items.filter((i) => !i.removed && !i.unavailable);
   const canContinue = req.type !== 'ITEM_UNAVAILABLE' || remaining.length > 0;
-  const newTotal = remaining.reduce((sum, i) => sum + i.price * i.quantity, 0) + Number(order.deliveryFee || 0);
+  const newTotal = remaining.reduce((sum, i) => sum + i.price * i.quantity, 0) + Number(order.deliveryFee || 0) + Number(order.speedFee || 0);
   const title = req.type === 'ITEM_UNAVAILABLE' ? 'Some items aren’t available' : 'The restaurant needs to change something';
 
   const continueOrder = async () => {

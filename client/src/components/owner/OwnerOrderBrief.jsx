@@ -1,5 +1,6 @@
 import { Badge, Card, CardHeader, Icon, InfoTooltip, StatusPill } from '../ui/index.js';
 import { dateTime, money, plural } from '../../utils/format.js';
+import { speedMeta } from '../../utils/speed.js';
 import styles from './OwnerOrderBrief.module.css';
 
 const cx = (...c) => c.filter(Boolean).join(' ');
@@ -71,6 +72,12 @@ export default function OwnerOrderBrief({ order }) {
             <dt>Delivery fee</dt>
             <dd>{money(order.deliveryFee)}</dd>
           </div>
+          {order.deliverySpeed && order.deliverySpeed !== 'STANDARD' && (
+            <div>
+              <dt>{speedMeta(order.deliverySpeed).label} delivery</dt>
+              <dd>{money(order.speedFee || 0)}</dd>
+            </div>
+          )}
           <div className={styles.grand}>
             <dt>Total</dt>
             <dd>{money(order.total)}</dd>

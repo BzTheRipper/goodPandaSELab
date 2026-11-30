@@ -6,6 +6,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { useAsync } from '../../hooks/useAsync.js';
 import { errorMessage } from '../../api/http.js';
 import { money } from '../../utils/format.js';
+import { speedMeta } from '../../utils/speed.js';
 import { orderApi } from '../../api/index.js';
 import styles from './Receipt.module.css';
 
@@ -115,6 +116,12 @@ export default function Receipt() {
               <span>Delivery fee {r.deliveryDistanceKm != null && <em>({r.deliveryDistanceKm} km)</em>}</span>
               <span>{money(r.deliveryFee)}</span>
             </div>
+            {r.deliverySpeed && r.deliverySpeed !== 'STANDARD' && (
+              <div>
+                <span>{speedMeta(r.deliverySpeed).label} delivery</span>
+                <span>{money(r.speedFee || 0)}</span>
+              </div>
+            )}
             <div className={styles.grand}><span>Total (cash)</span><span>{money(r.total)}</span></div>
           </div>
 

@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { errorCode, errorMessage } from '../../api/http.js';
 import { authApi, couponApi, hubApi, orderApi, restaurantApi, settingsApi } from '../../api/index.js';
 import CartLine from '../../components/cart/CartLine.jsx';
+import SpeedPicker, { speedExtra } from '../../components/order/SpeedPicker.jsx';
 import PageHeader from '../../components/layout/PageHeader.jsx';
 import {
   Alert,
@@ -26,6 +27,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { useCart } from '../../context/CartContext.jsx';
 import { useAsync } from '../../hooks/useAsync.js';
 import { money } from '../../utils/format.js';
+import { speedMeta } from '../../utils/speed.js';
 import { priceDeliveryFee, routeKm } from '../../utils/drone.js';
 import styles from './Checkout.module.css';
 
@@ -190,6 +192,7 @@ export default function Checkout() {
   const [paymentMethod, setPaymentMethod] = useState('CASH_ON_COLLECTION');
   const [scheduledFor, setScheduledFor] = useState('');
   const [scheduleError, setScheduleError] = useState('');
+  const [speedChoice, setSpeedChoice] = useState('STANDARD');
   const [couponCode, setCouponCode] = useState('');
   const [coupon, setCoupon] = useState(null);
   const [couponError, setCouponError] = useState('');
@@ -281,7 +284,10 @@ export default function Checkout() {
   }));
   const deliveryTotal = selectedHub ? fees.reduce((sum, f) => sum + (f.fee || 0), 0) : null;
   const discount = coupon?.discount || 0;
-  const grandTotal = subtotal - discount + (deliveryTotal ?? 0);
+  // A scheduled order is always Standard. Each restaurant's order pays the extra separately.
+  const speed = scheduledFor ? 'STANDARD' : speedChoice;
+  const speedTotal = speedExtra(pricing.data, speed) * grouped.length;
+  const grandTotal = subtotal - discount + (deliveryTotal ?? 0) + speedTotal;
   const wrongRole = user && user.role !== 'customer';
   const blocked =
     live.loading ||
@@ -343,6 +349,7 @@ export default function Checkout() {
           hubId,
           customerNote: note,
           scheduledFor: scheduledDate ? scheduledDate.toISOString() : undefined,
+          deliverySpeed: speed,
           groups: grouped.map((g) => ({ restaurantId: g.restaurantId, items: payloadItems(g.items) })),
         });
         clear();
@@ -362,6 +369,7 @@ export default function Checkout() {
         ...(coupon?.code && { couponCode: coupon.code }),
         ...(useCredit && creditBalance > 0 && { useCredit: true }),
         scheduledFor: scheduledDate ? scheduledDate.toISOString() : undefined,
+        deliverySpeed: speed,
         items: payloadItems(grouped[0].items),
       });
       clear();
@@ -506,6 +514,24 @@ export default function Checkout() {
 
           <Card className={styles.card}>
             <div className={styles.labelRow}>
+              <h2 className={styles.sectionLabel}>Delivery speed</h2>
+              <InfoTooltip
+                label="About delivery speed"
+                content="Faster orders are cooked and dispatched before others. The drone flies at the same speed, and no delivery time is promised."
+              />
+            </div>
+            <SpeedPicker
+              value={speed}
+              onChange={setSpeedChoice}
+              pricing={pricing.data}
+              standardOnly={Boolean(scheduledFor)}
+              perOrder={!single}
+            />
+            {scheduledFor && <p className={styles.optional}>Scheduled orders use Standard delivery.</p>}
+          </Card>
+
+          <Card className={styles.card}>
+            <div className={styles.labelRow}>
               <label htmlFor="schedule" className={styles.sectionLabel}>
                 Schedule for later
               </label>
@@ -574,6 +600,14 @@ export default function Checkout() {
                   )}
                 </dd>
               </div>
+              {speedTotal > 0 && (
+                <div className={styles.row}>
+                  <dt>
+                    {speedMeta(speed).label} delivery{!single && ` (×${grouped.length})`}
+                  </dt>
+                  <dd>{money(speedTotal)}</dd>
+                </div>
+              )}
               {coupon && (
                 <div className={styles.row}>
                   <dt>
@@ -607,7 +641,7 @@ export default function Checkout() {
               <div className={`${styles.row} ${styles.total}`}>
                 <dt>Total</dt>
                 <dd>
-                  {deliveryTotal != null ? money(grandTotal) : `${money(subtotal - discount)} + fee`}
+                  {deliveryTotal != null ? money(grandTotal) : `${money(subtotal - discount + speedTotal)} + fee`}
                 </dd>
               </div>
             </dl>
