@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CONFIRMATION_TYPES, ORDER_STATUS } from '../constants.js';
+import { CONFIRMATION_TYPES, DELIVERY_SPEEDS, ORDER_STATUS } from '../constants.js';
 
 const objectId = z.string().regex(/^[a-f\d]{24}$/i, 'Invalid id');
 // Restaurant numbers may be landlines, so they keep the loose format.
@@ -99,6 +99,7 @@ export const createOrderSchema = z.object({
   scheduledFor: z.string().datetime({ offset: true }).optional(),
   couponCode: z.string().trim().max(24).optional(),
   useCredit: z.boolean().optional().default(false),
+  deliverySpeed: z.enum(Object.values(DELIVERY_SPEEDS)).optional().default(DELIVERY_SPEEDS.STANDARD),
   items: z
     .array(
       z.object({
@@ -212,6 +213,8 @@ export const settingsSchema = z.object({
   max: z.number().min(0).max(10000).optional(),
   maxDeliveryDistanceKm: z.number().min(0).max(1000).optional(),
   platformCommissionPercent: z.number().min(0).max(100).optional(),
+  priorityFee: z.number().min(0).max(10000).optional(),
+  lightningFee: z.number().min(0).max(10000).optional(),
   // Platform-wide banner; an empty message clears it.
   announcement: z
     .object({

@@ -43,6 +43,11 @@ export const env = {
     perKm: num(process.env.DELIVERY_FEE_PER_KM, 10),
     max: num(process.env.DELIVERY_FEE_MAX, 300),
   },
+  // Extra charge for faster delivery speeds (the admin can change these in Settings).
+  speedFee: {
+    priority: num(process.env.PRIORITY_FEE, 30),
+    lightning: num(process.env.LIGHTNING_FEE, 60),
+  },
   delivery: {
     // Maximum restaurant→hub distance in km for an order to be placeable (0 disables the check).
     maxDistanceKm: num(process.env.MAX_DELIVERY_DISTANCE_KM, 0),

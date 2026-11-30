@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import mongoose from 'mongoose';
-import { AVAILABLE_DRONE_STATUSES, CONFIRMATION_TYPES, DRONE_STATUS, ORDER_STATUS as S, PAYMENT_METHODS, PAYMENT_STATUS, RESTAURANT_STATUS, ROLES, STAFF_ROLES } from '../constants.js';
+import { DELIVERY_SPEEDS, AVAILABLE_DRONE_STATUSES, CONFIRMATION_TYPES, DRONE_STATUS, ORDER_STATUS as S, PAYMENT_METHODS, PAYMENT_STATUS, RESTAURANT_STATUS, ROLES, STAFF_ROLES } from '../constants.js';
 import { Drone, Hub, MenuItem, Message, Order, Restaurant, User } from '../models/index.js';
 import { emitToAdmins, emitToHub, emitToUser } from '../realtime.js';
 import { AppError, badRequest, conflict, forbidden, notFound } from '../utils/errors.js';
@@ -12,7 +12,7 @@ import { applyTransition, awaitingPartyOf, isFinal } from './orderStateMachine.j
 import { createCheckoutSession, expireCheckoutSession, initiatePayment, voidPayment } from './payment.service.js';
 import { quoteCoupon, redeemCoupon, releaseCoupon } from './coupon.service.js';
 import { refundCredit } from './referral.service.js';
-import { getFeeConfig, priceDeliveryFee } from './setting.service.js';
+import { getFeeConfig, priceDeliveryFee, speedFeeFor } from './setting.service.js';
 
 const round2 = (n) => Math.round(n * 100) / 100;
 
@@ -202,7 +202,7 @@ function recalc(order) {
   order.discount = round2(Math.min(order.discount || 0, order.subtotal));
   order.creditApplied = round2(Math.min(order.creditApplied || 0, Math.max(0, order.subtotal - order.discount)));
   order.total = round2(
-    Math.max(0, order.subtotal - order.discount - order.creditApplied + order.deliveryFee)
+    Math.max(0, order.subtotal - order.discount - order.creditApplied + order.deliveryFee + (order.speedFee || 0))
   );
   // Edits and partial fulfilment change the subtotal, so the payout has to follow it.
   applyCommission(order);
@@ -226,7 +226,14 @@ function mergeLines(items) {
   return [...merged.values()];
 }
 
-export async function createOrder(customer, { restaurantId, hubId, items, customerNote, paymentMethod, scheduledFor, couponCode, useCredit }) {
+/** A faster speed means "cook and send this now", which makes no sense for a later slot. */
+function assertSpeedAllowed(deliverySpeed, scheduledAt) {
+  if (scheduledAt && deliverySpeed !== DELIVERY_SPEEDS.STANDARD) {
+    throw new AppError(400, 'Scheduled orders can only use Standard delivery', 'INVALID_SPEED');
+  }
+}
+
+export async function createOrder(customer, { restaurantId, hubId, items, customerNote, paymentMethod, scheduledFor, couponCode, useCredit, deliverySpeed = DELIVERY_SPEEDS.STANDARD }) {
   const restaurant = await Restaurant.findById(restaurantId);
   if (!restaurant || restaurant.status !== RESTAURANT_STATUS.APPROVED) throw notFound('Restaurant');
   if (!restaurant.isOpen) throw conflict('This restaurant is currently closed', 'RESTAURANT_CLOSED');
@@ -242,6 +249,7 @@ export async function createOrder(customer, { restaurantId, hubId, items, custom
       throw badRequest('Scheduled time must be in the future', 'INVALID_SCHEDULE');
     }
   }
+  assertSpeedAllowed(deliverySpeed, scheduledAt);
 
   const merged = mergeLines(items);
   const ids = [...new Set(merged.map((i) => i.menuItemId))];
@@ -287,6 +295,8 @@ export async function createOrder(customer, { restaurantId, hubId, items, custom
     discount: couponQuote?.discount ?? 0,
     deliveryFee: priced.fee,
     deliveryDistanceKm: priced.distanceKm,
+    deliverySpeed,
+    speedFee: speedFeeFor(feeConfig, deliverySpeed),
     subtotal: 0,
     total: 0,
     status: S.PLACED,
@@ -361,7 +371,7 @@ export async function createOrder(customer, { restaurantId, hubId, items, custom
  * Each restaurant delivers separately (own drone, own pickup code), so the fee is priced per order.
  * Online payment and coupons are single-order flows and are rejected here on purpose.
  */
-export async function createCheckoutGroup(customer, { hubId, customerNote, paymentMethod, scheduledFor, couponCode, groups }) {
+export async function createCheckoutGroup(customer, { hubId, customerNote, paymentMethod, scheduledFor, couponCode, groups, deliverySpeed = DELIVERY_SPEEDS.STANDARD }) {
   if (groups.length < 2) throw badRequest('A checkout group needs at least two restaurants');
   if (new Set(groups.map((g) => String(g.restaurantId))).size !== groups.length) {
     throw badRequest('Each restaurant can only appear once in a group');
@@ -383,6 +393,8 @@ export async function createCheckoutGroup(customer, { hubId, customerNote, payme
       throw badRequest('Scheduled time must be in the future', 'INVALID_SCHEDULE');
     }
   }
+
+  assertSpeedAllowed(deliverySpeed, scheduledAt);
 
   const feeConfig = await getFeeConfig();
   const prepared = [];
@@ -428,6 +440,8 @@ export async function createCheckoutGroup(customer, { hubId, customerNote, payme
         paymentMethod: PAYMENT_METHODS.CASH_ON_COLLECTION,
         deliveryFee: item.priced.fee,
         deliveryDistanceKm: item.priced.distanceKm,
+        deliverySpeed,
+        speedFee: speedFeeFor(feeConfig, deliverySpeed),
         subtotal: 0,
         total: 0,
         status: S.PLACED,
@@ -915,6 +929,8 @@ export async function getReceipt(user, id) {
     couponCode: order.couponCode || null,
     deliveryFee: order.deliveryFee,
     deliveryDistanceKm: order.deliveryDistanceKm,
+    deliverySpeed: order.deliverySpeed,
+    speedFee: order.speedFee || 0,
     total: order.total,
     paymentMethod: order.paymentMethod,
     paymentStatus: order.paymentStatus,

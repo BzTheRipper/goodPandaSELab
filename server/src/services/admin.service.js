@@ -15,7 +15,7 @@ export async function dashboard() {
     Order.countDocuments({ needsAdminIntervention: true }),
     Order.aggregate([
       { $match: { status: ORDER_STATUS.COLLECTED } },
-      { $group: { _id: null, gross: { $sum: '$total' }, deliveryFees: { $sum: '$deliveryFee' } } },
+      { $group: { _id: null, gross: { $sum: '$total' }, deliveryFees: { $sum: { $add: ['$deliveryFee', { $ifNull: ['$speedFee', 0] }] } } } },
     ]),
     Hub.aggregate([
       {

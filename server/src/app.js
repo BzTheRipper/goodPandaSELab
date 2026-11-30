@@ -46,12 +46,14 @@ export function createApp() {
   app.get(
     '/api/settings/public',
     h(async (_req, res) => {
-      const { deliveryFee, mode, perKm, max, announcement } = await getSettings();
+      const { deliveryFee, mode, perKm, max, priorityFee, lightningFee, announcement } = await getSettings();
       res.json({
         deliveryFee,
         mode,
         perKm,
         max,
+        priorityFee,
+        lightningFee,
         onlinePaymentEnabled: onlinePaymentEnabled(),
         announcement: announcement?.active === false ? null : announcement,
       });
