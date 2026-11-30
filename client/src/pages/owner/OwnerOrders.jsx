@@ -4,6 +4,7 @@ import OwnerOrderCard from '../../components/owner/OwnerOrderCard.jsx';
 import { Badge, Button, EmptyState, ErrorState, InfoTooltip, Skeleton, useToast } from '../../components/ui/index.js';
 import { useOrderList } from '../../hooks/useOrder.js';
 import { shortId } from '../../utils/format.js';
+import { byUrgency } from '../../utils/speed.js';
 import styles from './OwnerOrders.module.css';
 
 const GROUPS = [
@@ -108,7 +109,10 @@ export default function OwnerOrders() {
     () =>
       GROUPS.map((group) => ({
         ...group,
-        items: merged.filter((o) => group.statuses.includes(o.status)).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)),
+        // Work still to do is sorted by delivery speed; finished orders stay newest first.
+        items: merged
+          .filter((o) => group.statuses.includes(o.status))
+          .sort(group.id === 'done' ? (a, b) => new Date(b.createdAt) - new Date(a.createdAt) : byUrgency),
       })).filter((group) => group.items.length > 0),
     [merged],
   );
@@ -121,7 +125,7 @@ export default function OwnerOrders() {
       <PageHeader
         title="Incoming orders"
         subtitle="Live updates from every customer order at your restaurant."
-        hint="Orders move between groups as their status changes. New orders are highlighted until you act on them."
+        hint="Orders move between groups as their status changes. Lightning and Priority orders come first, then the longest waiting. New orders are highlighted until you act on them."
         badge={
           newCount > 0 ? (
             <Badge tone="brand" dot>
