@@ -9,6 +9,7 @@ import {
   CardHeader,
   EmptyState,
   Field,
+  FileInput,
   FormError,
   Input,
   Select,
@@ -155,11 +156,11 @@ export default function ComplianceDocs() {
             <Input type="date" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} />
           </Field>
         </div>
-        <Field label="File" hint="A clear photo or scan: PNG, JPG or WEBP, up to 2 MB.">
-          <input
-            type="file"
+        <Field label="File" hint="A clear photo or scan of the document.">
+          <FileInput
             accept="image/png,image/jpeg,image/webp"
-            className={styles.file}
+            buttonLabel="Choose file"
+            hint="PNG, JPG or WEBP · up to 2 MB"
             onChange={(e) => setFile(e.target.files?.[0] || null)}
           />
         </Field>

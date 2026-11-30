@@ -10,6 +10,7 @@ import {
   EmptyState,
   ErrorState,
   Field,
+  FileInput,
   FormError,
   Input,
   Media,
@@ -130,18 +131,24 @@ function ItemModal({ open, item, categories, onClose, onSaved }) {
           />
         </Field>
 
-        <Field
-          label="Image"
-          optional
-          hint="PNG, JPG, WEBP or GIF, up to 2 MB. Leave empty to keep the current image. Preview updates as soon as you choose a file; it is saved when you save the item."
-        >
-          <div className={styles.uploadRow}>
-            <Media src={preview} alt={form.name ? `${form.name} preview` : 'Item preview'} ratio="4 / 3" className={styles.preview} />
-            <div className={styles.uploadText}>
-              <Input type="file" accept={IMAGE_TYPES} onChange={onFile} aria-label="Menu item image" />
-            </div>
-          </div>
-        </Field>
+        <div className={styles.uploadRow}>
+          <Media src={preview} alt={form.name ? `${form.name} preview` : 'Item preview'} ratio="4 / 3" className={styles.preview} />
+          <Field
+            label="Image"
+            optional
+            className={styles.uploadField}
+            hint="Preview updates as soon as you choose a file; it is saved when you save the item. Leave empty to keep the current image."
+          >
+            <FileInput
+              // A fresh picker each time the dialog opens, so an old file name never lingers.
+              key={`${item?._id || 'new'}-${open}`}
+              accept={IMAGE_TYPES}
+              onChange={onFile}
+              hasCurrent={Boolean(item?.imageUrl)}
+              hint="PNG, JPG, WEBP or GIF · up to 2 MB"
+            />
+          </Field>
+        </div>
 
         <FormError error={error} />
       </form>

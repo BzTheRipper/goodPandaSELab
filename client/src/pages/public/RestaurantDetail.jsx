@@ -274,7 +274,13 @@ export default function RestaurantDetail() {
         <>
           {sections.length > 1 && <CategoryNav sections={sections} />}
           {sections.map((s) => (
-            <section key={s.id} id={s.id} className={styles.section} aria-labelledby={`${s.id}-title`}>
+            <section
+              key={s.id}
+              id={s.id}
+              // While the restaurant is closed every dish is greyed out, so it's obvious nothing can be ordered.
+              className={`${styles.section} ${restaurant.isOpen ? '' : styles.closedMenu}`}
+              aria-labelledby={`${s.id}-title`}
+            >
               <h2 id={`${s.id}-title`} className={styles.sectionTitle} tabIndex={-1}>
                 {s.name}
               </h2>

@@ -74,9 +74,10 @@
   .formGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .formGrid > :last-child { grid-column: 1 / -1; }
-.uploadRow { display: flex; align-items: flex-start; gap: var(--space-4); }
-.preview { flex: 0 0 160px; width: 160px; }
-.uploadText { display: flex; flex: 1; flex-direction: column; gap: var(--space-2); min-width: 0; }
+/* Image row: small preview on the left, label + picker beside it, vertically centred. */
+.uploadRow { display: flex; align-items: center; gap: var(--space-4); }
+.preview { flex: 0 0 128px; width: 128px; }
+.uploadField { flex: 1; min-width: 0; }
 .helpLink { color: var(--color-text-muted); font-size: var(--text-sm); }
 .helpLink a { color: var(--color-link); }
 

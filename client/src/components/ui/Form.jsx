@@ -1,4 +1,4 @@
-import { Children, cloneElement, forwardRef, isValidElement, useId, useState } from 'react';
+import { Children, cloneElement, forwardRef, isValidElement, useEffect, useId, useRef, useState } from 'react';
 import styles from './Form.module.css';
 import Icon from './Icon.jsx';
 import InfoTooltip from './InfoTooltip.jsx';
@@ -118,6 +118,59 @@ export const PhoneInput = forwardRef(function PhoneInput({ value, onChange, clas
           onChange?.(next ? `+880${next}` : '', e);
         }}
       />
+    </div>
+  );
+});
+
+/**
+ * File picker that matches the app's buttons, instead of the browser's own "Choose File" box.
+ * The real <input type="file"> stays in the page (visually hidden), so the keyboard, screen
+ * readers and <Field> labels still work. `onChange` receives the normal change event.
+ * `hasCurrent` switches the button text to "Replace…" when something is already uploaded.
+ */
+export const FileInput = forwardRef(function FileInput(
+  { onChange, hint, buttonLabel = 'Choose image', hasCurrent, icon = 'camera', className, disabled, ...rest },
+  ref
+) {
+  const [fileName, setFileName] = useState('');
+  const inputRef = useRef(null);
+  // When the surrounding <form> is reset (e.g. after an upload), forget the shown file name too.
+  useEffect(() => {
+    const form = inputRef.current?.form;
+    if (!form) return undefined;
+    const clear = () => setFileName('');
+    form.addEventListener('reset', clear);
+    return () => form.removeEventListener('reset', clear);
+  }, []);
+  const setRefs = (node) => {
+    inputRef.current = node;
+    if (typeof ref === 'function') ref(node);
+    else if (ref) ref.current = node;
+  };
+  const label = fileName || hasCurrent ? buttonLabel.replace(/^Choose/, 'Replace') : buttonLabel;
+  return (
+    <div className={cx(styles.fileField, className)}>
+      <label className={cx(styles.filePick, disabled && styles.disabled)}>
+        <input
+          ref={setRefs}
+          type="file"
+          className={cx('visually-hidden', styles.fileNative)}
+          disabled={disabled}
+          {...rest}
+          onChange={(e) => {
+            setFileName(e.target.files?.[0]?.name || '');
+            onChange?.(e);
+          }}
+        />
+        <span className={styles.fileButton} aria-hidden="true">
+          <Icon name={icon} size={18} />
+          {label}
+        </span>
+        <span className={styles.fileName} title={fileName || undefined}>
+          {fileName || (hasCurrent ? 'Current image kept' : 'No file chosen')}
+        </span>
+      </label>
+      {hint && <p className={styles.fileHint}>{hint}</p>}
     </div>
   );
 });
