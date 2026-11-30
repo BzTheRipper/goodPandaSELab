@@ -63,6 +63,7 @@ export function buildReceiptEmail(order) {
     '',
     `Subtotal: ${money(order.subtotal)}`,
     `Delivery: ${money(order.deliveryFee)}`,
+    ...(order.speedFee ? [`Faster delivery: ${money(order.speedFee)}`] : []),
     `Total: ${money(order.total)} (${order.paymentStatus === 'PAID' ? 'paid' : 'due in cash'})`,
     '',
     'Order history and your pickup code stay available in your GoodPanda account.',
@@ -80,7 +81,7 @@ export function buildReceiptEmail(order) {
           )
           .join('')}
       </table>
-      <p style="margin:16px 0 0">Subtotal ${money(order.subtotal)}<br>Delivery ${money(order.deliveryFee)}<br><strong>Total ${money(order.total)}</strong></p>
+      <p style="margin:16px 0 0">Subtotal ${money(order.subtotal)}<br>Delivery ${money(order.deliveryFee)}<br>${order.speedFee ? `Faster delivery ${money(order.speedFee)}<br>` : ''}<strong>Total ${money(order.total)}</strong></p>
       <p style="color:#525b56;font-size:13px">${order.paymentStatus === 'PAID' ? 'Paid' : 'Pay cash at the hub'} · Thanks for ordering.</p>
     </div>`;
 

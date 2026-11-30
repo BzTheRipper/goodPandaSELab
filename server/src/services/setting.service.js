@@ -1,4 +1,5 @@
 import { env } from '../config/env.js';
+import { DELIVERY_SPEEDS } from '../constants.js';
 import { Setting } from '../models/index.js';
 import { audit } from './audit.service.js';
 
@@ -9,6 +10,8 @@ const FEE_MAX = 'feeMax';
 const MAX_DELIVERY_DISTANCE = 'maxDeliveryDistanceKm';
 const PLATFORM_COMMISSION_PERCENT = 'platformCommissionPercent';
 const ANNOUNCEMENT = 'announcement';
+const PRIORITY_FEE = 'priorityFee';
+const LIGHTNING_FEE = 'lightningFee';
 
 const settingValue = async (key, fallback) => {
   const s = await Setting.findOne({ key });
@@ -21,13 +24,15 @@ export async function getDeliveryFee() {
 }
 
 export async function getFeeConfig() {
-  const [deliveryFee, modeRaw, perKm, max, maxDistanceRaw, commissionRaw] = await Promise.all([
+  const [deliveryFee, modeRaw, perKm, max, maxDistanceRaw, commissionRaw, priorityFee, lightningFee] = await Promise.all([
     getDeliveryFee(),
     Setting.findOne({ key: FEE_MODE }),
     settingValue(FEE_PER_KM, env.fee.perKm),
     settingValue(FEE_MAX, env.fee.max),
     settingValue(MAX_DELIVERY_DISTANCE, env.delivery.maxDistanceKm),
     settingValue(PLATFORM_COMMISSION_PERCENT, env.commission.percent),
+    settingValue(PRIORITY_FEE, env.speedFee.priority),
+    settingValue(LIGHTNING_FEE, env.speedFee.lightning),
   ]);
   const mode = modeRaw ? String(modeRaw.value) : env.fee.mode;
   return {
@@ -37,7 +42,16 @@ export async function getFeeConfig() {
     max,
     maxDeliveryDistanceKm: maxDistanceRaw,
     platformCommissionPercent: commissionRaw,
+    priorityFee,
+    lightningFee,
   };
+}
+
+/** Extra charge for the chosen delivery speed (Standard is free). */
+export function speedFeeFor(config, speed) {
+  if (speed === DELIVERY_SPEEDS.PRIORITY) return config.priorityFee;
+  if (speed === DELIVERY_SPEEDS.LIGHTNING) return config.lightningFee;
+  return 0;
 }
 
 /**
@@ -70,7 +84,7 @@ export async function getAnnouncement() {
 }
 
 export async function updateSettings(
-  { deliveryFee, mode, perKm, max, maxDeliveryDistanceKm, platformCommissionPercent, announcement },
+  { deliveryFee, mode, perKm, max, maxDeliveryDistanceKm, platformCommissionPercent, priorityFee, lightningFee, announcement },
   actor
 ) {
   const previous = await getFeeConfig();
@@ -81,6 +95,8 @@ export async function updateSettings(
     max: max ?? previous.max,
     maxDeliveryDistanceKm: maxDeliveryDistanceKm ?? previous.maxDeliveryDistanceKm,
     platformCommissionPercent: platformCommissionPercent ?? previous.platformCommissionPercent,
+    priorityFee: priorityFee ?? previous.priorityFee,
+    lightningFee: lightningFee ?? previous.lightningFee,
   };
   await Promise.all([
     Setting.findOneAndUpdate({ key: DELIVERY_FEE }, { value: next.deliveryFee }, { upsert: true }),
@@ -89,6 +105,8 @@ export async function updateSettings(
     Setting.findOneAndUpdate({ key: FEE_MAX }, { value: next.max }, { upsert: true }),
     Setting.findOneAndUpdate({ key: MAX_DELIVERY_DISTANCE }, { value: next.maxDeliveryDistanceKm }, { upsert: true }),
     Setting.findOneAndUpdate({ key: PLATFORM_COMMISSION_PERCENT }, { value: next.platformCommissionPercent }, { upsert: true }),
+    Setting.findOneAndUpdate({ key: PRIORITY_FEE }, { value: next.priorityFee }, { upsert: true }),
+    Setting.findOneAndUpdate({ key: LIGHTNING_FEE }, { value: next.lightningFee }, { upsert: true }),
     // An empty message clears the banner entirely.
     announcement !== undefined
       ? Setting.findOneAndUpdate(
@@ -104,7 +122,7 @@ export async function updateSettings(
       actor,
       action: 'SETTINGS_UPDATED',
       targetType: 'setting',
-      summary: `Fee ${previous.mode} ৳${previous.deliveryFee} → ${next.mode} ৳${next.deliveryFee} + ৳${next.perKm}/km (max ৳${next.max})${next.maxDeliveryDistanceKm != null ? `, max delivery ${next.maxDeliveryDistanceKm} km` : ''}, commission ${next.platformCommissionPercent}%${announcement !== undefined ? `, banner ${announcement?.active === false ? 'hidden' : announcement?.message ? 'updated' : 'cleared'}` : ''}`,
+      summary: `Fee ${previous.mode} ৳${previous.deliveryFee} → ${next.mode} ৳${next.deliveryFee} + ৳${next.perKm}/km (max ৳${next.max})${next.maxDeliveryDistanceKm != null ? `, max delivery ${next.maxDeliveryDistanceKm} km` : ''}, commission ${next.platformCommissionPercent}%, priority ৳${next.priorityFee}, lightning ৳${next.lightningFee}${announcement !== undefined ? `, banner ${announcement?.active === false ? 'hidden' : announcement?.message ? 'updated' : 'cleared'}` : ''}`,
       metadata: { previous, next, ...(announcement !== undefined && { announcement }) },
     });
   }

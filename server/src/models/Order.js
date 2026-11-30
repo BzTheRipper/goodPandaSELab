@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { CONFIRMATION_TYPES, ORDER_STATUS, PAYMENT_METHODS, PAYMENT_STATUS } from '../constants.js';
+import { DELIVERY_SPEEDS, CONFIRMATION_TYPES, ORDER_STATUS, PAYMENT_METHODS, PAYMENT_STATUS } from '../constants.js';
 
 const { ObjectId } = mongoose.Schema.Types;
 
@@ -58,6 +58,9 @@ const orderSchema = new mongoose.Schema(
     creditApplied: { type: Number, default: 0, min: 0 },
     creditRefundedAt: { type: Date, default: null },
     deliveryFee: { type: Number, required: true },
+    // Chosen speed and its extra charge (already included in `total`). Older orders read as Standard.
+    deliverySpeed: { type: String, enum: Object.values(DELIVERY_SPEEDS), default: DELIVERY_SPEEDS.STANDARD },
+    speedFee: { type: Number, default: 0, min: 0 },
     total: { type: Number, required: true },
     status: { type: String, enum: Object.values(ORDER_STATUS), default: ORDER_STATUS.PLACED, index: true },
     statusHistory: [historySchema],

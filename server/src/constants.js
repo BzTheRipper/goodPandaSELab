@@ -52,3 +52,6 @@ export const CONFIRMATION_TYPES = Object.freeze({
 
 export const PAYMENT_METHODS = Object.freeze({ CASH_ON_COLLECTION: 'CASH_ON_COLLECTION', ONLINE_PAYMENT: 'ONLINE_PAYMENT' });
 export const PAYMENT_STATUS = Object.freeze({ PENDING: 'PENDING', PAID: 'PAID', VOID: 'VOID', FAILED: 'FAILED' });
+
+// How soon an order is cooked and dispatched. Faster choices cost extra; drones fly the same.
+export const DELIVERY_SPEEDS = Object.freeze({ STANDARD: 'STANDARD', PRIORITY: 'PRIORITY', LIGHTNING: 'LIGHTNING' });
