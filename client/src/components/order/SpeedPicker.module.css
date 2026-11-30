@@ -1,0 +1,31 @@
+.group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+@media (min-width: 560px) {
+  .group { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.option { position: relative; display: block; cursor: pointer; }
+.option input { position: absolute; opacity: 0; pointer-events: none; }
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  height: 100%;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+.title { font-weight: var(--weight-semibold); }
+.text { color: var(--color-text-muted); font-size: var(--text-sm); }
+.price { margin-top: auto; padding-top: var(--space-2); font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; }
+.option:hover input:not(:disabled) + .card { border-color: var(--gray-400); }
+.option input:checked + .card { border-color: var(--color-primary-active); background: var(--color-surface-brand); }
+.option input:focus-visible + .card { box-shadow: var(--ring); }
+.option input:disabled + .card { cursor: not-allowed; opacity: 0.5; }

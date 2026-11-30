@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Badge, Icon, InfoTooltip, StatusPill } from '../ui/index.js';
 import { money, plural } from '../../utils/format.js';
+import { speedMeta } from '../../utils/speed.js';
 import styles from './OrderSummaryCard.module.css';
 
 const cx = (...c) => c.filter(Boolean).join(' ');
@@ -85,6 +86,12 @@ export default function OrderSummaryCard({ order }) {
             </dt>
             <dd>{money(order.deliveryFee)}</dd>
           </div>
+          {order.deliverySpeed && order.deliverySpeed !== 'STANDARD' && (
+            <div className={styles.totalRow}>
+              <dt>{speedMeta(order.deliverySpeed).label} delivery</dt>
+              <dd>{money(order.speedFee || 0)}</dd>
+            </div>
+          )}
           <div className={cx(styles.totalRow, styles.grandTotal)}>
             <dt>Total</dt>
             <dd>{money(order.total)}</dd>

@@ -5,6 +5,7 @@ import { RequestChangeButton } from './ConfirmationRequest.jsx';
 import { useAction } from '../../hooks/useAsync.js';
 import { dateTime, money, shortId, timeAgo } from '../../utils/format.js';
 import { statusMeta } from '../../utils/status.js';
+import { speedMeta } from '../../utils/speed.js';
 import styles from './OwnerOrderCard.module.css';
 
 const cx = (...c) => c.filter(Boolean).join(' ');
@@ -24,6 +25,7 @@ export default function OwnerOrderCard({ order, onChange, justArrived = false })
   const items = (order.items || []).filter((i) => !i.removed);
   const visibleItems = items.slice(0, 3);
   const extra = items.length - visibleItems.length;
+  const speed = speedMeta(order.deliverySpeed);
 
   const advance = async () => {
     const updated = await run(() => orderApi.setStatus(order._id, next.status));
@@ -54,6 +56,7 @@ export default function OwnerOrderCard({ order, onChange, justArrived = false })
           </span>
         </div>
         <div className={styles.pills}>
+          {order.deliverySpeed && order.deliverySpeed !== 'STANDARD' && <Badge tone={speed.tone}>{speed.label}</Badge>}
           {order.status === 'PLACED' && (
             <Badge tone="brand" dot>
               New

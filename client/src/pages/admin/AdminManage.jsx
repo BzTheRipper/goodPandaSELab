@@ -429,6 +429,9 @@ export function AdminSettings() {
   const [mode, setMode] = useState(null);
   const [perKm, setPerKm] = useState(null);
   const [max, setMax] = useState(null);
+  const [priorityFee, setPriorityFee] = useState(null);
+  const [lightningFee, setLightningFee] = useState(null);
+  const [speedError, setSpeedError] = useState('');
   const [bannerMessage, setBannerMessage] = useState(null);
   const [bannerTone, setBannerTone] = useState(null);
   const [bannerActive, setBannerActive] = useState(null);
@@ -440,6 +443,8 @@ export function AdminSettings() {
   const feeMode = mode ?? data?.mode ?? 'flat';
   const perKmValue = perKm ?? data?.perKm ?? 0;
   const maxValue = max ?? data?.max ?? 0;
+  const priorityValue = priorityFee ?? data?.priorityFee ?? 0;
+  const lightningValue = lightningFee ?? data?.lightningFee ?? 0;
   const announcementMessage = bannerMessage ?? data?.announcement?.message ?? '';
   const announcementTone = bannerTone ?? data?.announcement?.tone ?? 'info';
   const announcementActive = bannerActive ?? data?.announcement?.active !== false;
@@ -461,12 +466,20 @@ export function AdminSettings() {
       }
     }
     setFieldError('');
+    const validFee = (v) => v !== '' && Number.isFinite(Number(v)) && Number(v) >= 0 && Number(v) <= 10000;
+    if (!validFee(priorityValue) || !validFee(lightningValue)) {
+      setSpeedError('Enter amounts between 0 and 10,000 BDT.');
+      return;
+    }
+    setSpeedError('');
     const updated = await run(() =>
       adminApi.updateSettings({
         deliveryFee: amount,
         mode: feeMode,
         perKm: feeMode === 'distance' ? Number(perKmValue) : undefined,
         max: feeMode === 'distance' ? Number(maxValue) : undefined,
+        priorityFee: Number(priorityValue),
+        lightningFee: Number(lightningValue),
         announcement: announcementMessage.trim()
           ? { message: announcementMessage.trim(), tone: announcementTone, active: announcementActive }
           : null,
@@ -477,6 +490,8 @@ export function AdminSettings() {
       setMode(updated.mode);
       setPerKm(String(updated.perKm));
       setMax(String(updated.max));
+      setPriorityFee(String(updated.priorityFee));
+      setLightningFee(String(updated.lightningFee));
       setBannerMessage(updated.announcement?.message ?? '');
       setBannerTone(updated.announcement?.tone ?? 'info');
       setBannerActive(updated.announcement?.active !== false);
@@ -565,6 +580,33 @@ export function AdminSettings() {
               </Field>
             </div>
           )}
+          <CardHeader title="Faster delivery" hint="Extra charge on top of the delivery fee. Faster orders are cooked and dispatched first." />
+          <div className={styles.formGrid}>
+            <Field label="Priority extra (BDT)" error={speedError}>
+              <Input
+                type="number"
+                step="0.01"
+                value={priorityValue}
+                onChange={(e) => {
+                  setPriorityFee(e.target.value);
+                  setSpeedError('');
+                  setSaved(false);
+                }}
+              />
+            </Field>
+            <Field label="Lightning extra (BDT)">
+              <Input
+                type="number"
+                step="0.01"
+                value={lightningValue}
+                onChange={(e) => {
+                  setLightningFee(e.target.value);
+                  setSpeedError('');
+                  setSaved(false);
+                }}
+              />
+            </Field>
+          </div>
           <CardHeader title="Platform banner" hint="Shown at the top of every screen. Leave the message empty to hide it." />
           <Field label="Banner message" optional hint="Up to 200 characters. Keep it short and actionable.">
             <Textarea
@@ -597,7 +639,7 @@ export function AdminSettings() {
           <FormError error={saveError} />
           {saved && (
             <Alert tone="success" title="Saved">
-              New orders will use this delivery fee.
+              New orders will use these delivery prices.
             </Alert>
           )}
           <div className={styles.formActions}>
